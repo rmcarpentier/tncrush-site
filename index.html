@@ -17,10 +17,13 @@
 <section class="hero hero-photo"><div class="pitch"><img class="player" src="assets/hero-danny.jpg" alt="Danny running the bases and pointing"><p class="tag">TN Crush</p><h1>Play hard.<br>Grow strong.</h1><p>Travel baseball that develops skilled, well-rounded young men.</p><div class="actions"><a class="btn" href="tryouts.html">Tryout info</a><a class="btn alt" href="teams.html">Our teams</a></div></div><div class="logo"><img src="assets/crush-logo.png" alt="Crush Baseball"></div></section>
 <section class="intro"><img src="assets/crush-tennessee.jpg" width="1400" height="679" alt="Crush Baseball logo over an outline of Tennessee">
 <p>Elite youth travel baseball is now in Tennessee — founded by MLB veteran Danny Espinosa to give the next generation the coaching, culture, and facilities needed to reach their full potential, on and off the field.</p>
-<div class="video"><div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/xv77QZdQxk4?start=30" title="Danny Espinosa: How a big leaguer would develop your kid" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></div></section>
+<div class="video"><div class="frame"><button class="play" type="button" aria-label="Play video: Danny Espinosa, How a big leaguer would develop your kid"><img src="https://i.ytimg.com/vi/xv77QZdQxk4/maxresdefault.jpg" alt=""><span></span></button></div></div></section>
 <section class="wrap mission"><h2>Our Mission</h2><p>Our Mission at Crush is dedicated to developing highly skilled, well-rounded young men through the game of baseball. We provide elite instruction while encouraging our athletes to stay active in multiple sports and prioritize their overall wellbeing. We believe the habits formed on the field — accountability, teamwork, and resilience — carry far beyond the diamond. Our goal is simple: to give every player who wears the Crush uniform the best possible chance to reach their dreams.</p></section>
 <section class="values"><div><h3>Accountability</h3></div><div><h3>Teamwork</h3></div><div><h3>Resilience</h3></div></section>
 </main>
 <footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
+<script>
+document.querySelector('.play').addEventListener('click',function(){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/xv77QZdQxk4?start=30&autoplay=1';f.title='Danny Espinosa: How a big leaguer would develop your kid';f.allow='autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;this.replaceWith(f);f.focus();});
+</script>
 </body>
 </html>
