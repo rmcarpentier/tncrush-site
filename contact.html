@@ -14,7 +14,28 @@
 <header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
 <nav aria-label="Main"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="tryouts.html">Tryouts</a><a href="schedule.html">Schedule</a><a href="contact.html" aria-current="page">Contact</a><a class="login" href="login.html">Log in</a></nav></header>
 <main>
-<section class="banner"><h1>Contact</h1><p>Questions about tryouts or joining the organization?</p></section><section class="wrap"><article class="card"><h2>Get in touch</h2><p>Contact details are coming soon.</p></article></section>
+<section class="banner"><h1>Contact</h1><p>Questions about tryouts or joining the organization?</p></section><section class="wrap narrow"><article class="card"><h2>Get in touch</h2>
+<form id="contact" action="https://api.web3forms.com/submit" method="POST">
+<input type="hidden" name="access_key" value="2f4491ae-530b-4e7d-b445-cec64deb819a">
+<input type="hidden" name="subject" value="New message from the Crush Baseball website">
+<input type="checkbox" name="botcheck" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label>Your name<input name="name" autocomplete="name" required></label>
+<label>Email<input type="email" name="email" autocomplete="email" required></label>
+<label>Phone (optional)<input type="tel" name="phone" autocomplete="tel"></label>
+<label>What is this about?<select name="topic" id="topic"><option>Tryouts</option><option>Joining the organization</option><option>General question</option></select></label>
+<label>Message<textarea name="message" rows="5" required></textarea></label>
+<button class="btn" type="submit">Send message</button>
+<p id="status" role="status"></p>
+</form></article></section>
+<script>
+const f=document.getElementById('contact'),s=document.getElementById('status'),b=f.querySelector('button');
+const t={tryouts:'Tryouts',join:'Joining the organization'}[new URLSearchParams(location.search).get('topic')];
+if(t)document.getElementById('topic').value=t;
+f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;s.textContent='Sending…';
+try{const r=await fetch(f.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});const j=await r.json();if(!j.success)throw 0;f.reset();s.textContent='Thanks! Your message has been sent.';}
+catch{s.textContent='Sorry, your message did not send. Please try again.';}
+b.disabled=false;});
+</script>
 </main>
 <footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
 </body>

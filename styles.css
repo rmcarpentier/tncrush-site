@@ -17,3 +17,16 @@ nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center}nav a{color:var(--nav
 .card{background:#fff;border-radius:10px;border-top:5px solid var(--navy);padding:26px;display:flex;flex-direction:column;box-shadow:0 2px 12px #17203e14}.card h2{color:var(--navy)}.card p{margin:0 0 18px}
 footer{background:var(--deep);color:#fff;padding:32px 5vw;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:0}
 @media (max-width:760px){.hero{grid-template-columns:1fr}.logo{order:-1;padding:28px 60px}.logo img{width:min(100%,280px)}.pitch{clip-path:polygon(0 8%,100% 0,100% 100%,0 100%);padding:64px 24px 48px}.values{grid-template-columns:1fr}.values div{padding:18px}.top{justify-content:center}nav{justify-content:center;font-size:16px}nav a{padding:8px}}
+
+.narrow{max-width:640px}form label{display:block;font-weight:700;margin-bottom:14px}form input,form select,form textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:10px 12px;border:1px solid #b8c0cc;border-radius:6px;background:#fff;color:var(--ink)}form textarea{resize:vertical}button.btn{font:inherit;font-weight:700;cursor:pointer}button.btn:disabled{opacity:.6}form .trap{display:none}#status{margin:12px 0 0;font-weight:700}
+
+/* home hero: photo on the left fading into navy, logo on white at the right */
+.hero.hero-photo{grid-template-columns:minmax(0,2.9fr) minmax(0,1fr);min-height:640px}
+.hero-photo .pitch{position:relative;overflow:hidden;padding:56px 72px 56px 530px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.hero-photo .pitch>*:not(.player){position:relative;z-index:1}
+.hero-photo .player{position:absolute;top:0;left:-85px;height:100%;width:auto;max-width:none;-webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 72%);mask-image:linear-gradient(90deg,#000 42%,transparent 72%)}
+.hero-photo .pitch h1{font-size:clamp(36px,3.8vw,60px)}
+.hero-photo .logo{padding:24px 28px 24px 0}.hero-photo .logo img{width:min(100%,340px)}
+@media (max-width:1200px){.hero.hero-photo{grid-template-columns:1fr}.hero-photo .pitch{padding:0 24px 56px;clip-path:none}
+.hero-photo .player{position:static;display:block;height:auto;width:calc(100% + 48px);max-width:760px;margin:0 auto -40px;align-self:center;object-fit:cover;aspect-ratio:1;object-position:22% 0;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
+.hero-photo .logo{order:0;padding:36px 60px}.hero-photo .logo img{width:min(100%,280px)}}
