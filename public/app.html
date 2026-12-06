@@ -1174,6 +1174,21 @@ async function boot(){
  ready=true;render();
 }
 
+/* ---------- payment due dates: exact dates set in Budget Settings; Expense Timing follows and cannot move them when locked ---------- */
+{const bs=V.settings;V.settings=()=>{const o=bs(),b=data.budget,am=installments(),ms=b.milestones,lock=!!b.dateLock;
+ const bad=ms.some((m,i)=>i&&m.date<ms[i-1].date);
+ const card=`<section class="card" id="duedates"><h2>Payment due dates</h2><p class="mute" style="margin-top:0">Pick the exact dates each payment is due. Parents see these dates on their Our payments page. Expense Timing is only a planning tool and cannot move dates that are locked here.</p>
+<div class="row" style="margin-bottom:10px"><label style="flex-direction:row;align-items:center;gap:6px">Number of payments <select id="pcset">${[1,2,3,4,5,6].map(k=>`<option${k===ms.length?" selected":""}>${k}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="dlock"${lock?" checked":""}> Lock these dates</label></div>
+${table([["Payment"],["Due date"],["Per player","n"],["Team collects","n"]],ms.map((m,i)=>`<tr><td>Payment ${i+1}</td><td><input type="date" id="due_${i}" data-due="${i}" value="${m.date}" aria-label="Payment ${i+1} due date"></td><td class="n">${money(am[i])}</td><td class="n">${money(am[i]*playerCount())}</td></tr>`),"")}${bad?'<p class="bad">Payment dates are out of order.</p>':""}<p class="mute">${lock?"Locked: these dates are your official due dates.":"Not locked yet. Picking a date here locks it automatically."}</p></section>`;
+ return o+card}}
+document.addEventListener("change",e=>{const el=e.target;if(!el||!el.id)return;
+ if(el.dataset.due!==undefined){const i=+el.dataset.due,ms=data.budget.milestones;if(!el.value)return render();ms[i].date=el.value;data.budget.dateLock=true;commit("budget");return}
+ if(el.id==="dlock"){data.budget.dateLock=el.checked;commit("budget");return}
+ if(el.id==="pcset"){const n=+el.value,ms=data.budget.milestones;while(ms.length>n)ms.pop();while(ms.length<n)ms.push({date:addD(ms[ms.length-1].date,28),amount:null});ms.forEach(m=>m.amount=null);commit("budget")}});
+{const bt=V.timing;V.timing=()=>{let o=bt();if(!data.budget.dateLock)return o;
+ o=o.replace(/(<input type="date" id="md_\d+")/g,"$1 disabled").replace('<select id="paycount">','<select id="paycount" disabled>').replace('<button class="b p" data-a="suggest">','<button class="b p" data-a="suggest" disabled>').replace(/data-drag="m:/g,'data-fixed="m:');
+ return o.replace(/(<section class="card"><p class="mute")/,'<section class="card"><p class="mute" style="margin-top:0"><b>Payment dates are locked.</b> Change them under Budget Settings, Payment due dates. The P1, P2 markers below show them but cannot be moved here.</p></section>$1')}}
+
 /* ---------- LIVE: real sign-in and database (replaces the mockup's in-memory demo) ---------- */
 window.LIVE=true;window.db=null;try{setSave=()=>{}}catch(e){}
 const SB=supabase.createClient(TN.url,TN.key);
