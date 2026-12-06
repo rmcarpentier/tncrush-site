@@ -1191,7 +1191,7 @@ async function loadLive(){
  (b.data||[]).forEach(r=>{const t=TEAMS.find(t=>t.dbId===r.team_id);if(t)t.tryouts.push(tryoutFromRow(r,r.tryout_signups,r.tryout_messages))});
  must2(d);must2(e);
  SHARED.list.length=0;SHARED.places.length=0;DIR.list.length=0;
- (e.data||[]).forEach(o=>{const v=o.data||{};if(o.key==="shared"){(v.list||[]).forEach(x=>SHARED.list.push(x));(v.places||[]).forEach(x=>SHARED.places.push(x))}else if(o.key==="dir"){(v.list||[]).forEach(x=>DIR.list.push(x))}else if(o.key==="org"){Object.assign(ORG,v)}});
+ (e.data||[]).forEach(o=>{const v=o.data||{};if(o.key==="shared"){(v.list||[]).forEach(x=>SHARED.list.push(x));(v.places||[]).forEach(x=>SHARED.places.push(x))}else if(o.key==="dir"){(v.list||[]).forEach(x=>DIR.list.push(x))}else if(o.key==="org"){Object.assign(ORG,v)}else if(o.key==="assets"&&Array.isArray(v.groups)&&v.groups.length){ASSETS.length=0;v.groups.forEach(g=>ASSETS.push(g))}});
  (d.data||[]).forEach(o=>{const t=TEAMS.find(t=>t.dbId===o.team_id);if(!t)return;const v=o.data||{};if(v.data)mergeData(t.data,v.data);t.invites=v.invites||[];if(v.lines!==undefined)t.lines=v.lines;t.data.scheduler.list=SHARED.list});
  SNAP={};liveRows().forEach(([k,row])=>SNAP[k]=JSON.stringify(row));
  ADM=new Set((c.data||[]).filter(i=>i.role==="admin").map(i=>i.email.toLowerCase()));ADM.add((ME.email||"").toLowerCase());(c.data||[]).filter(i=>i.role==="coach").forEach(i=>SNAP["staff_invites:"+i.email]=JSON.stringify({email:i.email,role:"coach",team_id:i.team_id}));
@@ -1199,7 +1199,7 @@ async function loadLive(){
 function mergeData(dst,src){for(const k in src){if(src[k]&&typeof src[k]==="object"&&!Array.isArray(src[k])&&dst[k]&&typeof dst[k]==="object"&&!Array.isArray(dst[k]))mergeData(dst[k],src[k]);else dst[k]=src[k]}}
 const blobOf=t=>{const d={...t.data,contacts:undefined,scheduler:{...t.data.scheduler,list:undefined}};return JSON.parse(JSON.stringify({data:d,invites:t.invites||[],lines:t.lines}))};
 function liveRows(){const R=[];
- if(role==="admin"){R.push(["org_data:shared",{key:"shared",data:{list:SHARED.list,places:SHARED.places}}]);R.push(["org_data:dir",{key:"dir",data:{list:DIR.list}}]);R.push(["org_data:org",{key:"org",data:{franchise:ORG.franchise}}])}
+ if(role==="admin"){R.push(["org_data:shared",{key:"shared",data:{list:SHARED.list,places:SHARED.places}}]);R.push(["org_data:dir",{key:"dir",data:{list:DIR.list}}]);R.push(["org_data:org",{key:"org",data:{franchise:ORG.franchise}}]);R.push(["org_data:assets",{key:"assets",data:{groups:ASSETS}}])}
  TEAMS.forEach(t=>{if(!t.dbId)return;const s=TS(t);R.push(["teams:"+t.dbId,{id:t.dbId,name:t.name,age:s.age,coach_name:s.coach||t.coach||"",phone:s.phone||"",email:s.email||""}]);
   R.push(["team_data:"+t.dbId,{team_id:t.dbId,data:blobOf(t)}]);
   if(role==="admin"&&s.email&&!ADM.has(s.email.toLowerCase()))R.push(["staff_invites:"+s.email.toLowerCase(),{email:s.email.toLowerCase(),role:"coach",team_id:t.dbId}]);
@@ -1213,6 +1213,7 @@ async function liveSync(){
  if(loading)return;if(busy){again=true;return}busy=true;
  try{const idch=ensureIds();
   for(const t of TEAMS)for(const x of tryouts(t))if(x.flyer&&!/^https?:/.test(x.flyer)){x.flyer=await flyerUp(x)}
+  if(role==="admin")for(const g of ASSETS)for(const x of g[2])if(x[5]&&/^data:/.test(x[5])){x[5]=await flyerUp({id:"asset",flyer:x[5]})}
   const R=liveRows(),want={};R.forEach(([k,r])=>want[k]=r);
   const ord=["teams","staff_invites","tryouts","tryout_signups","tryout_messages","team_data","org_data"];
   for(const tb of ord){for(const[k,row]of R){if(!k.startsWith(tb+":"))continue;const js=JSON.stringify(row);if(SNAP[k]===js)continue;
@@ -1227,7 +1228,7 @@ async function liveSync(){
 let tmr=0;const baseLiveRender=()=>render();
 const _r=render;render=function(){_r();
  if(role&&role!=="join"&&role!=="invitee"){
-  const keep=["overview","tryouts","schedule","lineups","scheduler","results","roster","summary","payments","expenses","timing","settings","contacts","teamset"].concat(role==="admin"?["teams","directory"]:[]);
+  const keep=["overview","tryouts","schedule","lineups","scheduler","results","roster","summary","payments","expenses","timing","settings","contacts","teamset","assets"].concat(role==="admin"?["teams","directory"]:[]);
   document.querySelectorAll("#nav .child").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});
   document.querySelectorAll("#nav .grp").forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains("child"))g.remove()});
   document.querySelectorAll('#nav [data-a="go"][data-id="__none"]').forEach(b=>b.remove());
