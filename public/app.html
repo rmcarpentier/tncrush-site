@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team HQ | Crush Baseball</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.app{max-width:1100px;margin:0 auto;padding:24px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px}.tabs button{font:inherit;font-weight:700;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:8px 16px;cursor:pointer}.tabs button.on{background:var(--navy);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.bar h1{margin:0;color:var(--navy)}
+.pill{display:inline-block;border-radius:20px;padding:1px 10px;font-size:14px;font-weight:700;background:#e3e8ef;color:var(--navy)}.pill.ok{background:#dff3e3;color:#17642a}.pill.no{background:#fbe0e3;color:#9c1b2b}.pill.wait{background:#fff0cf;color:#7a5200}
+.b{font:inherit;font-weight:700;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:6px 14px;cursor:pointer}.b.p{background:var(--red);border-color:var(--red);color:#fff}.b.s{padding:3px 10px;font-size:15px}.b.on{background:var(--navy);color:#fff}
+.tcard{background:#fff;border-radius:10px;border-top:5px solid var(--navy);padding:20px;margin-bottom:18px;box-shadow:0 2px 12px #17203e14}.tcard h2{margin:0 0 4px;color:var(--navy)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:12px}.sc{border:1px solid #d5dbe4;border-radius:8px;padding:12px}.sc h3{margin:0;color:var(--navy);font-size:20px}.sc .kv{font-size:15px}
+dialog{border:0;border-radius:10px;padding:24px;max-width:560px;width:92vw;box-shadow:0 10px 40px #0007}dialog::backdrop{background:#0d244088}dialog form label{margin-bottom:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.empty{color:#5a6577;padding:20px 0}table.t{border-collapse:collapse;width:100%;background:#fff}table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid #e3e8ef}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
+<nav aria-label="Main"><span id="who" style="padding:0 10px"></span><a href="#" id="out" class="login">Log out</a></nav></header>
+<main class="app" id="app"><p>Loading...</p></main>
+<dialog id="dlg"></dialog>
+<script>
+const sb=supabase.createClient(TN.url,TN.key),E=tnEsc,$=s=>document.querySelector(s),dlg=$("#dlg");
+let me,teams=[],tryouts=[],invites=[],tab="tryouts",flash="";
+const AGES=["6U","7U","8U","9U","10U","11U","12U","13U","14U","15U","16U","17U","18U"];
+const lastName=n=>{const p=String(n||"").trim().split(/\s+/).filter(Boolean);return p.length?p[p.length-1]:""};
+const teamName=(age,coach)=>age+" - "+(lastName(coach)||"Team");
+const tName=id=>(teams.find(t=>t.id===id)||{}).name||"";
+const today=()=>new Date().toLocaleDateString("en-CA");
+async function load(){
+ const q=await Promise.all([sb.from("teams").select("*").order("age").order("name"),sb.from("tryouts").select("*,tryout_signups(*)").order("created_at",{ascending:false}),me.role==="admin"?sb.from("staff_invites").select("*"):{data:[]}]);
+ teams=q[0].data||[];tryouts=q[1].data||[];invites=q[2].data||[];
+}
+async function init(){
+ const{data:{session}}=await sb.auth.getSession();if(!session)return location.replace("login.html");
+ const{data:p}=await sb.from("profiles").select("*").eq("id",session.user.id).single();me=p||{role:"parent",email:session.user.email};
+ $("#who").textContent=me.email;
+ if(me.role==="parent"){$("#app").innerHTML='<article class="card"><h2>Parent area coming soon</h2><p>Your account is set up. Registration and team pages for parents are on the way.</p></article>';return}
+ if(me.role==="coach"&&!me.team_id){$("#app").innerHTML='<article class="card"><h2>Almost there</h2><p>Your account is not linked to a team yet. Ask the admin to link '+E(me.email)+' to your team.</p></article>';return}
+ await load();tab=me.role==="admin"&&tryouts.some(x=>x.status==="pending")?"approvals":"tryouts";render()}
+$("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.replace("login.html")};
+const pendN=()=>tryouts.filter(x=>x.status==="pending").length;
+function render(){
+ const A=me.role==="admin",T=[["tryouts","Tryouts"]];if(A)T.unshift(["approvals","Approvals"+(pendN()?" ("+pendN()+")":"")]);if(A)T.push(["org","Organization"]);
+ $("#app").innerHTML=`<div class="tabs">${T.map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div>${flash?`<p class="pill ok" style="padding:6px 14px">${E(flash)}</p>`:""}${tab==="org"?orgView():tab==="approvals"?apprView():tryView()}`;flash=""}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-tab],[data-a]");if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;return render()}const f=ACT[b.dataset.a];if(f)await f(b.dataset.id,b.dataset.v)});
+/* ---------- tryouts ---------- */
+const when=tnWhen,where=tnWhere;
+function stPill(x){return x.status==="approved"?'<span class="pill ok">Live on the website</span>':x.status==="pending"?'<span class="pill wait">Waiting for admin approval</span>':'<span class="pill no">Declined</span>'}
+function sCard(s,x){const kv=[["Grade / school",[s.grade,s.school].filter(Boolean).join(" · ")],["Throws / hits",s.throws+" / "+s.hits],["Positions",(s.pos||[]).join(", ")||"—"],["Other sports",s.sports||"—"],["Experience",s.exp||"—"],["Parent",s.pfirst+" "+s.plast],["Phone",s.phone],["Email",s.email],["Home city",s.city||"—"],["Notes",s.notes||"—"]];
+ return`<div class="sc"><h3>${E(s.first+" "+s.last)}</h3><p style="margin:2px 0 8px;color:#5a6577">${E(age(s.dob))} · sent ${E(new Date(s.created_at).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"}))}</p><table class="kv">${kv.map(([k,v])=>`<tr><th>${k}</th><td>${E(v)}</td></tr>`).join("")}</table><div class="row" style="margin-top:8px"><b>Roster:</b>${["offered","accepted","declined"].map(k=>`<button class="b s ${s.offer===k?"on":""}" data-a="offer" data-id="${s.id}" data-v="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div></div>`}
+function age(d){const b=new Date(d+"T00:00"),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return"Age "+a+" · born "+tnDate(d)}
+function tCard(x){const S=(x.tryout_signups||[]).slice().sort((a,b)=>a.last.localeCompare(b.last)),closed=x.closed,A=me.role==="admin";
+ return`<article class="tcard"><div class="bar" style="margin:0"><div><h2>${E(x.age)} tryout · ${E(tName(x.team_id))}</h2><b>${E(when(x))}</b><br>${E(where(x))}${x.reg_by&&x.mode==="date"?" · register by "+E(tnDate(x.reg_by)):""}<br>${stPill(x)} ${closed?'<span class="pill">Closed '+E(tnDate(x.closed_on))+"</span>":""}${x.why&&x.status==="declined"?`<br><small>Reason: ${E(x.why)}</small>`:""}</div>
+ <div class="row">${closed?`<button class="b s" data-a="reopen" data-id="${x.id}">Reopen</button>`:`<button class="b s" data-a="edit" data-id="${x.id}">Edit</button>${x.status==="approved"?`<button class="b s" data-a="link" data-id="${x.id}">Copy sign-up link</button>`:""}<button class="b s" data-a="close" data-id="${x.id}">Close tryout</button>`}<button class="b s" data-a="print" data-id="${x.id}">Print sign-up sheet</button>${A?`<button class="b s" data-a="del" data-id="${x.id}">Delete</button>`:""}</div></div>
+ <details ${closed?"":"open"} style="margin-top:12px"><summary><b>Sign-ups (${S.length})</b> · ${S.filter(s=>s.offer==="accepted").length} accepted</summary>${S.length?`<p style="color:#5a6577;margin:6px 0 0">Every sign-up is accepted, including players playing up or down.</p><div class="sg">${S.map(s=>sCard(s,x)).join("")}</div>`:'<p class="empty">No sign-ups yet.</p>'}</details></article>`}
+function tryView(){const mine=me.role==="admin"?tryouts:tryouts.filter(x=>x.team_id===me.team_id);const o=mine.filter(x=>!x.closed),c=mine.filter(x=>x.closed);
+ return`<div class="bar"><h1>Tryouts</h1><button class="b p" data-a="edit">Post tryout</button></div>${me.role==="coach"?'<p style="color:#5a6577">New tryouts go to the admin for approval before they appear on the website.</p>':""}${o.length?o.map(tCard).join(""):'<p class="empty">No open tryouts.</p>'}${c.length?`<h2 style="color:var(--navy);margin-top:30px">Past tryouts</h2>${c.map(tCard).join("")}`:""}`}
+function apprView(){const p=tryouts.filter(x=>x.status==="pending");return`<div class="bar"><h1>Needs your approval</h1></div>${p.length?p.map(x=>`<article class="tcard"><h2>${E(x.age)} tryout · ${E(tName(x.team_id))}</h2><p><b>${E(when(x))}</b><br>${E(where(x))}${x.notes?"<br>"+E(x.notes):""}</p><div class="row"><button class="b p" data-a="approve" data-id="${x.id}">Approve and post</button><button class="b" data-a="decline" data-id="${x.id}">Decline</button></div></article>`).join(""):'<p class="empty">Nothing waiting.</p>'}`}
+/* ---------- organization ---------- */
+function orgView(){return`<div class="bar"><h1>Teams</h1><button class="b p" data-a="teamEdit">Add team</button></div><table class="t"><tr><th>Team</th><th>Head coach</th><th>Phone</th><th>Email</th><th></th></tr>${teams.map(t=>`<tr><td><b>${E(t.name)}</b></td><td>${E(t.coach_name)}</td><td>${E(t.phone)}</td><td>${E(t.email)}</td><td><button class="b s" data-a="teamEdit" data-id="${t.id}">Edit</button></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No teams yet.</td></tr>'}</table>
+<div class="bar" style="margin-top:30px"><h1>Coach and admin sign-ins</h1><button class="b p" data-a="invEdit">Invite coach</button></div><p style="color:#5a6577">A coach signs in with Google using the email you add here. Each coach only sees their own team.</p><table class="t"><tr><th>Email</th><th>Role</th><th>Team</th><th></th></tr>${invites.map(i=>`<tr><td>${E(i.email)}</td><td>${E(i.role)}</td><td>${E(tName(i.team_id)||"All teams")}</td><td>${i.role==="admin"&&i.email===me.email?"":`<button class="b s" data-a="invDel" data-id="${E(i.email)}">Remove</button>`}</td></tr>`).join("")}</table>`}
+/* ---------- dialogs ---------- */
+function ask(html,onOk){dlg.innerHTML=`<form method="dialog" id="df">${html}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="b" type="button" id="cx">Cancel</button><button class="b p">Save</button></div><p id="derr" style="color:#9c1b2b"></p></form>`;dlg.showModal();$("#cx").onclick=()=>dlg.close();$("#df").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o=Object.fromEntries(fd);try{const m=await onOk(o,fd);dlg.close();if(m)flash=m;await load();render()}catch(er){$("#derr").textContent=er.message||"Could not save. Please try again."}}}
+const fl=(l,n,v="",ty="text",rq=false)=>`<label>${l}<input name="${n}" type="${ty}" value="${E(v)}" ${rq?"required":""}></label>`;
+const must=r=>{if(r.error)throw new Error(r.error.message)};
+const ACT={
+ async edit(id){const x=tryouts.find(y=>y.id===id)||{mode:"date",remind:true,age:(teams.find(t=>t.id===me.team_id)||{}).age||"8U"},A=me.role==="admin";
+  ask(`<h2>${id?"Edit":"Post"} tryout</h2>${A?`<label>Team<select name="team_id" required>${teams.map(t=>`<option value="${t.id}" ${t.id===x.team_id?"selected":""}>${E(t.name)}</option>`).join("")}</select></label>`:""}<div class="two"><label>Age group<select name="age">${AGES.map(a=>`<option ${a===x.age?"selected":""}>${a}</option>`).join("")}</select></label><label>Type<select name="mode"><option value="date" ${x.mode==="date"?"selected":""}>Set date</option><option value="tbd" ${x.mode==="tbd"?"selected":""}>Date to be announced</option><option value="private" ${x.mode==="private"?"selected":""}>Private (by invitation)</option></select></label></div><div class="two">${fl("Date","date",x.date||"","date")}${fl("Time","time",(x.time||"").slice(0,5),"time")}</div>${fl("Location or park","loc",x.loc||"")}${fl("Field","field",x.field||"")}<div class="two">${fl("City","city",x.city||"")}${fl("State","state",x.state||"TN")}</div>${fl("Register by","reg_by",x.reg_by||"","date")}<label>Notes<textarea name="notes" rows="3">${E(x.notes||"")}</textarea></label><label style="font-weight:400"><input type="checkbox" name="remind" style="display:inline;width:auto" ${x.remind!==false?"checked":""}> Email everyone who signed up a reminder the day before</label>`,async(o,fd)=>{
+   const row={age:o.age,mode:o.mode,date:o.date||null,time:o.time||null,loc:o.loc,field:o.field,city:o.city,state:o.state,reg_by:o.reg_by||null,notes:o.notes,remind:!!fd.get("remind")};
+   if(row.mode==="date"&&(!row.date||!row.time))throw new Error("Pick a date and time, or choose date to be announced.");
+   if(id){if(x.status==="declined"&&!A){row.status="pending"}if(A&&o.team_id)row.team_id=o.team_id;must(await sb.from("tryouts").update(row).eq("id",id));return"Tryout saved."}
+   row.team_id=A?o.team_id:me.team_id;row.status=A?"approved":"pending";must(await sb.from("tryouts").insert(row));return A?"Tryout posted to the website.":"Sent to the admin for approval. It goes live once approved."})},
+ async approve(id){must(await sb.from("tryouts").update({status:"approved",why:null}).eq("id",id));flash="Approved. It is now on the Tryouts page.";await load();render()},
+ decline(id){ask(`<h2>Decline tryout</h2><label>Reason the coach will see<textarea name="why" rows="3" required></textarea></label>`,async o=>{must(await sb.from("tryouts").update({status:"declined",why:o.why}).eq("id",id));return"Declined."})},
+ async close(id){if(!confirm("Close this tryout? Sign-ups stay saved here and it comes off the website."))return;must(await sb.from("tryouts").update({closed:true,closed_on:today()}).eq("id",id));flash="Tryout closed.";await load();render()},
+ async reopen(id){must(await sb.from("tryouts").update({closed:false,closed_on:null}).eq("id",id));await load();render()},
+ async del(id){if(!confirm("Delete this tryout and all its sign-ups? This cannot be undone."))return;must(await sb.from("tryouts").delete().eq("id",id));flash="Deleted.";await load();render()},
+ async link(id){const u=location.origin+"/signup.html?t="+id;try{await navigator.clipboard.writeText(u);flash="Link copied: "+u}catch(e){flash=u}render()},
+ async offer(id,v){const s=tryouts.flatMap(x=>x.tryout_signups||[]).find(y=>y.id===id);const nv=s.offer===v?"":v;must(await sb.from("tryout_signups").update({offer:nv}).eq("id",id));await load();render()},
+ print(id){const x=tryouts.find(y=>y.id===id),S=(x.tryout_signups||[]).slice().sort((a,b)=>a.last.localeCompare(b.last)),w=window.open("","_blank");
+  w.document.write(`<title>Sign-ups</title><style>body{font:13px Arial;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#173b63;color:#fff}</style><h2>${E(x.age)} tryout sign-ups · ${E(tName(x.team_id))}</h2><p>${E(when(x))} · ${E(where(x))}</p><table><tr><th>#</th><th>Player</th><th>Age / DOB</th><th>Grade / school</th><th>T / H</th><th>Positions</th><th>Experience</th><th>Parent / contact</th><th>Notes</th></tr>${S.map((s,i)=>`<tr><td>${i+1}</td><td>${E(s.first+" "+s.last)}</td><td>${E(age(s.dob))}</td><td>${E([s.grade,s.school].filter(Boolean).join(" · "))}</td><td>${E((s.throws||"")[0]+" / "+(s.hits||"")[0])}</td><td>${E((s.pos||[]).join(", "))}</td><td>${E([s.exp,s.sports?"Also: "+s.sports:""].filter(Boolean).join(" "))}</td><td>${E(s.pfirst+" "+s.plast)}<br>${E(s.phone)}<br>${E(s.email)}</td><td>${E(s.notes||"")}</td></tr>`).join("")}</table>`);w.document.close();w.print()},
+ teamEdit(id){const t=teams.find(y=>y.id===id)||{age:"8U"};ask(`<h2>${id?"Edit":"Add"} team</h2><div class="two"><label>Age group<select name="age">${AGES.map(a=>`<option ${a===t.age?"selected":""}>${a}</option>`).join("")}</select></label>${fl("Head coach name","coach_name",t.coach_name||"","text",true)}</div><p style="color:#5a6577">The team name is made from the age group and the coach's last name, like 8U - Smith.</p><div class="two">${fl("Coach phone","phone",t.phone||"")}${fl("Coach email","email",t.email||"","email")}</div>`,async o=>{const row={age:o.age,coach_name:o.coach_name,phone:o.phone,email:o.email,name:teamName(o.age,o.coach_name)};must(id?await sb.from("teams").update(row).eq("id",id):await sb.from("teams").insert(row));return"Team saved."})},
+ invEdit(){ask(`<h2>Invite coach</h2>${fl("Coach Gmail address","email","","email",true)}<label>Team<select name="team_id" required>${teams.map(t=>`<option value="${t.id}">${E(t.name)}</option>`).join("")}</select></label>`,async o=>{must(await sb.from("staff_invites").insert({email:o.email.trim().toLowerCase(),role:"coach",team_id:o.team_id}));return"Coach invited. They can now sign in with Google."})},
+ async invDel(id){if(!confirm("Remove this sign-in? If they already signed in, their access stays until you change their profile."))return;must(await sb.from("staff_invites").delete().eq("email",id));await load();render()}
+};
+init();
+</script>
+</body>
+</html>

@@ -4,18 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log in | Crush Baseball</title>
-<meta name="description" content="Crush Baseball team log in, coming soon.">
+<meta name="description" content="Crush Baseball team log in.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
 <nav aria-label="Main"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="tryouts.html">Tryouts</a><a href="videos.html">Videos</a><a href="contact.html">Contact</a><a class="login" href="login.html">Log in</a></nav></header>
 <main>
-<section class="banner"><h1>Team Log In</h1><p>For coaches and parents.</p></section><section class="wrap"><article class="card"><h2>Coming soon</h2><p>Coach and parent accounts are not open yet.</p><a class="btn" href="index.html">Back to home</a></article></section>
+<section class="banner"><h1>Team Log In</h1><p>For coaches and parents.</p></section>
+<section class="wrap narrow"><article class="card"><h2>Coaches</h2><p>Sign in with the Google account your admin invited.</p><button class="btn" id="g">Sign in with Google</button><p id="msg" role="status"></p></article></section>
+<script>
+const sb=supabase.createClient(TN.url,TN.key);
+sb.auth.getSession().then(({data})=>{if(data.session)location.replace("app.html")});
+document.getElementById("g").onclick=()=>sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/app.html"}}).then(({error})=>{if(error)document.getElementById("msg").textContent="Sign in did not start. Please try again."});
+</script>
 </main>
+
 <footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
 </body>
 </html>
