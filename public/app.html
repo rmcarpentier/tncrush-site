@@ -1222,9 +1222,14 @@ const _r=render;render=function(){_r();
   document.querySelectorAll("#nav .child").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});
   document.querySelectorAll("#nav .grp").forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains("child"))g.remove()});
   document.querySelectorAll('#nav [data-a="go"][data-id="overview"],#nav [data-a="go"][data-id="directory"]').forEach(b=>b.remove());
-  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="invitePlayer"],[data-a="inviteAll"],[data-a="msgSignups"],[data-a="moveUp"]').forEach(b=>b.remove())}
+  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="invitePlayer"],[data-a="inviteAll"],[data-a="moveUp"]').forEach(b=>b.remove())}
  clearTimeout(tmr);tmr=setTimeout(liveSync,250)};
 A.signup=r=>{const{x}=tfind(r);if(x)window.open("signup.html?t="+x.id,"_blank")};
+A.msgSignups=ref=>{const{x}=tfind(ref);if(!x||!(x.signups||[]).length)return;const n=x.signups.length;form("Email everyone who signed up",`<div class="f">${fld("Subject","subject","Update: "+x.age+" tryout "+whenText(x),"text","required")}</div><label>Message<textarea name="body" rows="6" required placeholder="Field change, rain-out, what to bring..."></textarea></label><p class="mute">Goes to the ${n} parent${n>1?"s":""} who signed up. Replies go to the head coach.</p>`,async o=>{
+ const{data:{session}}=await SB.auth.getSession();
+ const r=await fetch(TN.url+"/functions/v1/tryout-emails",{method:"POST",headers:{apikey:TN.key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({tryout_id:x.id,subject:o.subject,body:o.body})});const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.ok){toast("The email could not be sent: "+(j.error||r.status));return}
+ (x.msgs||(x.msgs=[])).unshift({id:U(),sent:sentFmt(new Date()),subject:o.subject,body:o.body,n:j.sent});notice="Email sent to "+j.sent+" parent"+(j.sent===1?"":"s")+".";render()})};
 A.logout=async()=>{await SB.auth.signOut();location.replace("login.html")};
 boot=async function(){
  try{downloads=null}catch{}
