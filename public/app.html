@@ -1185,15 +1185,23 @@ function tryoutFromRow(r,sg,ms){return{id:r.id,age:r.age,mode:r.mode,date:r.date
  signups:(sg||[]).map(s=>({id:s.id,first:s.first,last:s.last,dob:s.dob,grade:s.grade||"",school:s.school||"",throws:s.throws||"",hits:s.hits||"",pos:s.pos||[],sports:s.sports||"",exp:s.exp||"",pfirst:s.pfirst,plast:s.plast,phone:s.phone,email:s.email,city:s.city||"",notes:s.notes||"",sent:sentFmt(s.created_at),offer:s.offer||"",invited:s.invited,_t:s.created_at})),
  msgs:(ms||[]).map(m=>({id:m.id,sent:sentFmt(m.created_at),subject:m.subject,body:m.body,n:m.n}))}}
 async function loadLive(){
- const[a,b,c]=await Promise.all([SB.from("teams").select("*").order("age").order("name"),SB.from("tryouts").select("*,tryout_signups(*),tryout_messages(*)").order("created_at",{ascending:false}),ME.role==="admin"?SB.from("staff_invites").select("*"):{data:[]}]);
+ const[a,b,c,d,e]=await Promise.all([SB.from("teams").select("*").order("created_at"),SB.from("tryouts").select("*,tryout_signups(*),tryout_messages(*)").order("created_at",{ascending:false}),ME.role==="admin"?SB.from("staff_invites").select("*"):{data:[]},SB.from("team_data").select("*"),SB.from("org_data").select("*")]);
  must2(a);must2(b);
  TEAMS.length=0;(a.data||[]).forEach((r,i)=>TEAMS.push(teamFromRow(r,i)));
  (b.data||[]).forEach(r=>{const t=TEAMS.find(t=>t.dbId===r.team_id);if(t)t.tryouts.push(tryoutFromRow(r,r.tryout_signups,r.tryout_messages))});
+ must2(d);must2(e);
+ SHARED.list.length=0;SHARED.places.length=0;DIR.list.length=0;
+ (e.data||[]).forEach(o=>{const v=o.data||{};if(o.key==="shared"){(v.list||[]).forEach(x=>SHARED.list.push(x));(v.places||[]).forEach(x=>SHARED.places.push(x))}else if(o.key==="dir"){(v.list||[]).forEach(x=>DIR.list.push(x))}else if(o.key==="org"){Object.assign(ORG,v)}});
+ (d.data||[]).forEach(o=>{const t=TEAMS.find(t=>t.dbId===o.team_id);if(!t)return;const v=o.data||{};if(v.data)mergeData(t.data,v.data);t.invites=v.invites||[];if(v.lines!==undefined)t.lines=v.lines;t.data.scheduler.list=SHARED.list});
  SNAP={};liveRows().forEach(([k,row])=>SNAP[k]=JSON.stringify(row));
  ADM=new Set((c.data||[]).filter(i=>i.role==="admin").map(i=>i.email.toLowerCase()));ADM.add((ME.email||"").toLowerCase());(c.data||[]).filter(i=>i.role==="coach").forEach(i=>SNAP["staff_invites:"+i.email]=JSON.stringify({email:i.email,role:"coach",team_id:i.team_id}));
 }
+function mergeData(dst,src){for(const k in src){if(src[k]&&typeof src[k]==="object"&&!Array.isArray(src[k])&&dst[k]&&typeof dst[k]==="object"&&!Array.isArray(dst[k]))mergeData(dst[k],src[k]);else dst[k]=src[k]}}
+const blobOf=t=>{const d={...t.data,contacts:undefined,scheduler:{...t.data.scheduler,list:undefined}};return JSON.parse(JSON.stringify({data:d,invites:t.invites||[],lines:t.lines}))};
 function liveRows(){const R=[];
+ if(role==="admin"){R.push(["org_data:shared",{key:"shared",data:{list:SHARED.list,places:SHARED.places}}]);R.push(["org_data:dir",{key:"dir",data:{list:DIR.list}}]);R.push(["org_data:org",{key:"org",data:{franchise:ORG.franchise}}])}
  TEAMS.forEach(t=>{if(!t.dbId)return;const s=TS(t);R.push(["teams:"+t.dbId,{id:t.dbId,name:t.name,age:s.age,coach_name:s.coach||t.coach||"",phone:s.phone||"",email:s.email||""}]);
+  R.push(["team_data:"+t.dbId,{team_id:t.dbId,data:blobOf(t)}]);
   if(role==="admin"&&s.email&&!ADM.has(s.email.toLowerCase()))R.push(["staff_invites:"+s.email.toLowerCase(),{email:s.email.toLowerCase(),role:"coach",team_id:t.dbId}]);
   tryouts(t).forEach(x=>{if(!isU(x.id))return;R.push(["tryouts:"+x.id,{id:x.id,team_id:t.dbId,age:x.age,mode:x.mode,date:x.mode==="date"&&x.date?x.date:null,time:x.mode==="date"&&x.time?x.time:null,loc:"",field:x.field||"",city:x.city||"",state:x.state||"",notes:x.notes||"",reg_by:x.by||null,flyer_url:/^https?:/.test(x.flyer||"")?x.flyer:(x.flyer?"__pending__":null),remind:x.remind!==false,status:x.st||"approved",why:x.why||null,closed:!!x.closed,closed_on:x.closed?(x.closedOn||todayISO()):null}]);
    (x.signups||[]).forEach(s=>{if(isU(s.id))R.push(["tryout_signups:"+s.id,{id:s.id,offer:s.offer||"",invited:!!s.invited}])});
@@ -1206,22 +1214,23 @@ async function liveSync(){
  try{const idch=ensureIds();
   for(const t of TEAMS)for(const x of tryouts(t))if(x.flyer&&!/^https?:/.test(x.flyer)){x.flyer=await flyerUp(x)}
   const R=liveRows(),want={};R.forEach(([k,r])=>want[k]=r);
-  const ord=["teams","staff_invites","tryouts","tryout_signups","tryout_messages"];
+  const ord=["teams","staff_invites","tryouts","tryout_signups","tryout_messages","team_data","org_data"];
   for(const tb of ord){for(const[k,row]of R){if(!k.startsWith(tb+":"))continue;const js=JSON.stringify(row);if(SNAP[k]===js)continue;
     const pk=tb==="staff_invites"?"email":"id",id=k.slice(tb.length+1);
+    if(tb==="team_data"||tb==="org_data"){must2(await SB.from(tb).upsert({...row,updated_at:new Date().toISOString()}));SNAP[k]=js;continue}
     if(SNAP[k]===undefined){must2(await SB.from(tb).insert(row))}else{const r2={...row};delete r2[pk];if(tb==="tryout_messages")continue;must2(await SB.from(tb).update(r2).eq(pk,id))}
     SNAP[k]=js}}
-  for(const k of Object.keys(SNAP)){if(want[k]===undefined){const tb=k.split(":")[0];if(tb==="tryout_signups"||tb==="tryout_messages"){delete SNAP[k];continue}const pk=tb==="staff_invites"?"email":"id";if(role!=="admin"&&tb!=="tryouts"&&tb!=="staff_invites")continue;must2(await SB.from(tb).delete().eq(pk,k.slice(tb.length+1)));delete SNAP[k]}}
+  for(const k of Object.keys(SNAP)){if(want[k]===undefined){const tb=k.split(":")[0];if(tb==="tryout_signups"||tb==="tryout_messages"||tb==="team_data"||tb==="org_data"){delete SNAP[k];continue}const pk=tb==="staff_invites"?"email":"id";if(role!=="admin"&&tb!=="tryouts"&&tb!=="staff_invites")continue;must2(await SB.from(tb).delete().eq(pk,k.slice(tb.length+1)));delete SNAP[k]}}
   if(idch)baseLiveRender()}
  catch(e){console.error(e);toast("Could not save that change: "+(e.message||"error")+". The page will reload your saved data.");loading=true;try{await loadLive()}catch(_){}loading=false;baseLiveRender()}
  finally{busy=false;if(again){again=false;liveSync()}}}
 let tmr=0;const baseLiveRender=()=>render();
 const _r=render;render=function(){_r();
  if(role&&role!=="join"&&role!=="invitee"){
-  const keep=role==="admin"?["teams","tryouts","teamset"]:["tryouts","teamset"];
+  const keep=["overview","tryouts","schedule","lineups","scheduler","results","roster","summary","payments","expenses","timing","settings","contacts","teamset"].concat(role==="admin"?["teams","directory"]:[]);
   document.querySelectorAll("#nav .child").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});
   document.querySelectorAll("#nav .grp").forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains("child"))g.remove()});
-  document.querySelectorAll('#nav [data-a="go"][data-id="overview"],#nav [data-a="go"][data-id="directory"]').forEach(b=>b.remove());
+  document.querySelectorAll('#nav [data-a="go"][data-id="__none"]').forEach(b=>b.remove());
   document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="invitePlayer"],[data-a="inviteAll"],[data-a="moveUp"]').forEach(b=>b.remove())}
  clearTimeout(tmr);tmr=setTimeout(liveSync,250)};
 A.signup=r=>{const{x}=tfind(r);if(x)window.open("signup.html?t="+x.id,"_blank")};
@@ -1239,8 +1248,8 @@ boot=async function(){
  if(ME.role==="parent"){document.body.classList.add("out");$("#nav").innerHTML="";$("#main").innerHTML=`<div class="login"><section class="card"><img src="${LOGO_WHITE}" alt="TN Crush Baseball" class="authlogo"><h1>Parent area coming soon</h1><p>Your account is set up. Registration and team pages for parents are on the way.</p><button class="b" data-a="logout">Log out</button></section></div>`;return}
  try{await loadLive()}catch(e){document.body.classList.add("out");$("#main").innerHTML='<div class="login"><section class="card"><h1>Could not load</h1><p>Please refresh the page.</p></section></div>';return}
  loading=false;
- if(ME.role==="coach"){const i=TEAMS.findIndex(t=>t.dbId===ME.team_id);if(i<0){document.body.classList.add("out");$("#main").innerHTML=`<div class="login"><section class="card"><h1>Almost there</h1><p>Your account is not linked to a team yet. Ask the admin to link ${esc(ME.email)} to your team.</p><button class="b" data-a="logout">Log out</button></section></div>`;return}signIn("coach",i,"tryouts")}
- else signIn("admin",0,TEAMS.some(t=>tryouts(t).some(x=>x.st==="pending"))?"teams":"tryouts");
+ if(ME.role==="coach"){const i=TEAMS.findIndex(t=>t.dbId===ME.team_id);if(i<0){document.body.classList.add("out");$("#main").innerHTML=`<div class="login"><section class="card"><h1>Almost there</h1><p>Your account is not linked to a team yet. Ask the admin to link ${esc(ME.email)} to your team.</p><button class="b" data-a="logout">Log out</button></section></div>`;return}signIn("coach",i,"overview")}
+ else signIn("admin",0,"teams");
 };
 
 boot();
