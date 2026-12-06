@@ -1257,11 +1257,11 @@ async function liveSync(){
 let tmr=0;const baseLiveRender=()=>render();
 const _r=render;render=function(){_r();
  if(role&&role!=="join"&&role!=="invitee"){
-  const keep=role==="parent"?["me","mypay","teamexp","pschedule"]:["overview","tryouts","schedule","lineups","scheduler","results","roster","summary","payments","expenses","timing","settings","contacts","teamset","assets","registrations","access"].concat(role==="admin"?["teams","directory"]:[]);
+  const keep=role==="parent"?["me","mypay","teamexp","pschedule","summary"]:["overview","tryouts","schedule","lineups","scheduler","results","roster","summary","payments","expenses","timing","settings","contacts","teamset","assets","registrations","access"].concat(role==="admin"?["teams","directory"]:[]);
   document.querySelectorAll("#nav .child").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});if(role==="parent")document.querySelectorAll("#nav [data-id]").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});
   document.querySelectorAll("#nav .grp").forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains("child"))g.remove()});
   document.querySelectorAll('#nav [data-a="go"][data-id="__none"]').forEach(b=>b.remove());
-  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="moveUp"],[data-a="asParent"]').forEach(b=>b.remove())}
+  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="asParent"]').forEach(b=>b.remove())}
  clearTimeout(tmr);tmr=setTimeout(role==="parent"?parentSync:liveSync,250)};
 A.signup=r=>{const{x}=tfind(r);if(x)window.open("signup.html?t="+x.id,"_blank")};
 A.msgSignups=ref=>{const{x}=tfind(ref);if(!x||!(x.signups||[]).length)return;const n=x.signups.length;form("Email everyone who signed up",`<div class="f">${fld("Subject","subject","Update: "+x.age+" tryout "+whenText(x),"text","required")}</div><label>Message<textarea name="body" rows="6" required placeholder="Field change, rain-out, what to bring..."></textarea></label><p class="mute">Goes to the ${n} parent${n>1?"s":""} who signed up. Replies go to the head coach.</p>`,async o=>{
@@ -1326,6 +1326,21 @@ A.dlAll=async()=>{try{toast("Preparing your download...");const names=["teams","
  const b=new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="tncrush-"+(role==="admin"?"all-data-":"team-data-")+todayISO()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Download started.")}catch(e){toast("The download could not be built. Please try again.")}};
 {const bt=V.teams;V.teams=function(){return bt.apply(this,arguments).replace('<button class="b p" data-a="addTeam">','<button class="b" data-a="dlAll">Download all data</button><button class="b p" data-a="addTeam">')};
  const bs=V.teamset;V.teamset=function(){return bs.apply(this,arguments).replace('<button class="b p" data-a="editSet">','<button class="b" data-a="dlAll">Download team data</button><button class="b p" data-a="editSet">')}}
+{const bt2=V.teams;V.teams=function(){return bt2.apply(this,arguments).replace('<button class="b" data-a="dlAll">Download all data</button>','<button class="b" data-a="dlAll">Download all data</button><button class="b" data-a="restore">Restore from backup</button>')}}
+A.restore=()=>{if(role!=="admin")return;const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.onchange=async()=>{const f=i.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){toast("That file could not be read. Use a file made by Download all data.");return}
+ const ord=[["teams","id"],["staff_invites","email"],["tryouts","id"],["tryout_signups","id"],["tryout_messages","id"],["team_data","team_id"],["org_data","key"],["registrations","id"]];
+ if(!j||!Array.isArray(j.teams)||!Array.isArray(j.team_data)){toast("That does not look like a TN Crush backup file.");return}
+ const cnt=ord.map(([n])=>(j[n]||[]).length?n.replace("_"," ")+": "+j[n].length:"").filter(Boolean).join(", ");
+ ask("Restore backup from "+(j.exported_at||"").slice(0,10)+"? ("+cnt+") Anything in the backup replaces the matching current record. Records newer than the backup are kept, nothing is deleted.","Restore",async()=>{try{toast("Restoring...");loading=true;for(const[n,k]of ord){const rows=j[n]||[];for(let x=0;x<rows.length;x+=100){must2(await SB.from(n).upsert(rows.slice(x,x+100),{onConflict:k}))}}
+  await loadLive();loading=false;render();toast("Backup restored.")}catch(e){loading=false;toast("Restore stopped: "+e.message)}})};i.click()};
+/* auto refresh for new sign-ups and registrations */
+async function pollNew(){if(loading||busy||role==="parent"||!SB||document.hidden||dlg.open)return;
+ try{const[b,rg]=await Promise.all([SB.from("tryouts").select("id,team_id,tryout_signups(*)"),SB.from("registrations").select("*").order("created_at")]);must2(b);must2(rg);let n=0,m=0;
+  (b.data||[]).forEach(r=>{const t=TEAMS.find(t=>t.dbId===r.team_id);const x=t&&tryouts(t).find(q=>q.id===r.id);if(!x)return;(r.tryout_signups||[]).forEach(s=>{if((x.signups||[]).some(q=>q.id===s.id)||SNAP["tryout_signups:"+s.id]!==undefined)return;x.signups=x.signups||[];x.signups.push(tryoutFromRow({id:r.id},[s],[]).signups[0]);SNAP["tryout_signups:"+s.id]=JSON.stringify({id:s.id,offer:s.offer||"",invited:!!s.invited});n++})});
+  TEAMS.forEach(t=>{const rows=(rg.data||[]).filter(r=>r.team_id===t.dbId);const known=new Set([...(t.invites||[]),...(t.invHidden||[])].map(v=>v.id));if(rows.some(r=>!known.has(r.id)&&SNAP["registrations:"+r.id]===undefined)){const old=new Map((t.invites||[]).map(v=>[v.id,v]));buildInvites(t,rg.data||[]);t.invites.forEach(v=>{const o=old.get(v.id);if(o&&JSON.stringify(o)!==JSON.stringify(v))Object.assign(v,o)});m+=rows.filter(r=>!known.has(r.id)).length}});
+  if(m){liveRows().forEach(([k,row])=>{if(k.startsWith("registrations:")&&SNAP[k]===undefined)SNAP[k]=JSON.stringify(row)})}
+  if(n||m){render();toast((n?n+" new tryout sign-up"+(n===1?"":"s"):"")+(n&&m?" and ":"")+(m?m+" new registration"+(m===1?"":"s"):"")+" received.")}}catch(e){}}
+setInterval(()=>{if(role!=="parent")pollNew()},60000);
 
 boot();
 </script></body></html>
