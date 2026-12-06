@@ -29,7 +29,7 @@ const contact=i=>`<fieldset class="contact" ${i?"hidden disabled":""}><legend>Co
 const r=await tnGet("teams?select=id,name,coach_name&id=eq."+encodeURIComponent(tid||"none"));const t=r[0];
 if(!t){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2>This link is not valid</h2><p>Please use the link from your coach.</p><a class="btn" href="contact.html">Contact us</a></article>';return}
 $("#sub").textContent=t.name+(t.coach_name?" · Coach "+t.coach_name:"");
-$("#box").innerHTML=`<form id="rf"><h2>Player</h2>${f("First name","first")}${f("Last name","last")}${f("Birth date","dob","date")}${f("Positions","positions","text",false)}<h2>Uniform sizes</h2>${pick("Jersey size","jersey",SIZES)}${pick("Pant size","pant",SIZES)}${pick("Hat size","hat",HATS)}<h2>Preferred jersey number</h2><div class="nums">${num("1st choice","n1")}${num("2nd choice","n2")}${num("3rd choice","n3")}</div><h2>Parents and contacts</h2>${[0,1,2,3].map(contact).join("")}<button class="btn" type="button" id="addc">Add another parent or contact</button><div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><label class="consent"><input type="checkbox" name="consent" required> I am this player's parent or guardian and agree to share this information with the team.</label><button class="btn" id="go" type="submit">Send registration</button><p id="status" role="status"></p></form>`;
+$("#box").innerHTML=`<form id="rf"><h2>Player</h2>${f("First name","first")}${f("Last name","last")}${f("Birth date","dob","date")}${f("Positions","positions","text",false)}<h2>Uniform sizes</h2>${pick("Jersey size","jersey",SIZES)}${pick("Pant size","pant",SIZES)}${pick("Hat size","hat",HATS)}<h2>Preferred jersey number</h2><div class="nums">${num("1st choice","n1")}${num("2nd choice","n2")}${num("3rd choice","n3")}</div><h2>Parents and contacts</h2>${[0,1,2,3].map(contact).join("")}<button class="btn" type="button" id="addc">Add another parent or contact</button><div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><label class="consent"><input type="checkbox" name="consent" required> I am this player's parent or guardian and agree to share this information with the team, as described in the <a href="privacy.html" target="_blank">privacy policy</a>.</label><button class="btn" id="go" type="submit">Send registration</button><p id="status" role="status"></p></form>`;
 const form=$("#rf"),cc=()=>{$("#addc").hidden=!form.querySelector(".contact[hidden]")};
 $("#addc").onclick=()=>{const x=form.querySelector(".contact[hidden]");if(x){x.hidden=x.disabled=false;x.querySelector("input").focus()}cc()};
 form.addEventListener("click",e=>{if(!e.target.matches("[data-del]"))return;const x=e.target.closest("fieldset");x.querySelectorAll("input,select").forEach(i=>i.value="");x.hidden=x.disabled=true;cc()});
@@ -45,6 +45,6 @@ catch(e){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2
 </script>
 </main>
 
-<footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
+<footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span> <a href="privacy.html">Privacy</a></footer>
 </body>
 </html>

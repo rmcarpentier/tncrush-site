@@ -1203,17 +1203,19 @@ function tryoutFromRow(r,sg,ms){return{id:r.id,age:r.age,mode:r.mode,date:r.date
  signups:(sg||[]).map(s=>({id:s.id,first:s.first,last:s.last,dob:s.dob,grade:s.grade||"",school:s.school||"",throws:s.throws||"",hits:s.hits||"",pos:s.pos||[],sports:s.sports||"",exp:s.exp||"",pfirst:s.pfirst,plast:s.plast,phone:s.phone,email:s.email,city:s.city||"",notes:s.notes||"",sent:sentFmt(s.created_at),offer:s.offer||"",invited:s.invited,_t:s.created_at})),
  msgs:(ms||[]).map(m=>({id:m.id,sent:sentFmt(m.created_at),subject:m.subject,body:m.body,n:m.n}))}}
 async function loadLive(){
- const[a,b,c,d,e,rg]=await Promise.all([SB.from("teams").select("*").order("created_at"),SB.from("tryouts").select("*,tryout_signups(*),tryout_messages(*)").order("created_at",{ascending:false}),ME.role==="admin"?SB.from("staff_invites").select("*"):{data:[]},SB.from("team_data").select("*"),SB.from("org_data").select("*"),SB.from("registrations").select("*").order("created_at")]);
+ const[a,b,c,d,e,rg,pe]=await Promise.all([SB.from("teams").select("*").order("created_at"),SB.from("tryouts").select("*,tryout_signups(*),tryout_messages(*)").order("created_at",{ascending:false}),ME.role==="admin"?SB.from("staff_invites").select("*"):{data:[]},SB.from("team_data").select("*"),SB.from("org_data").select("*"),SB.from("registrations").select("*").order("created_at"),SB.from("parent_edits").select("*")]);
  must2(a);must2(b);
  TEAMS.length=0;(a.data||[]).forEach((r,i)=>TEAMS.push(teamFromRow(r,i)));
  (b.data||[]).forEach(r=>{const t=TEAMS.find(t=>t.dbId===r.team_id);if(t)t.tryouts.push(tryoutFromRow(r,r.tryout_signups,r.tryout_messages))});
- must2(d);must2(e);must2(rg);
+ must2(d);must2(e);must2(rg);must2(pe);
  SHARED.list.length=0;SHARED.places.length=0;DIR.list.length=0;
  (e.data||[]).forEach(o=>{const v=o.data||{};if(o.key==="shared"){(v.list||[]).forEach(x=>SHARED.list.push(x));(v.places||[]).forEach(x=>SHARED.places.push(x))}else if(o.key==="dir"){(v.list||[]).forEach(x=>DIR.list.push(x))}else if(o.key==="org"){Object.assign(ORG,v)}else if(o.key==="assets"&&Array.isArray(v.groups)&&v.groups.length){ASSETS.length=0;v.groups.forEach(g=>ASSETS.push(g))}});
  (d.data||[]).forEach(o=>{const t=TEAMS.find(t=>t.dbId===o.team_id);if(!t)return;const v=o.data||{};if(v.data)mergeData(t.data,v.data);t.accounts=v.accounts||[];if(v.lines!==undefined)t.lines=v.lines;t.data.scheduler.list=SHARED.list});
  TEAMS.forEach(t=>buildInvites(t,rg.data||[]));
  try{for(const t of TEAMS){const r=await SB.rpc("parent_accounts",{p_team:t.dbId});const act=new Set(r.data||[]);(t.accounts||[]).forEach(a=>{if(a.status!=="off"&&act.has((a.email||"").toLowerCase()))a.status="active"})}}catch(_){}
  SNAP={};liveRows().forEach(([k,row])=>SNAP[k]=JSON.stringify(row));
+ let applied=0;(pe.data||[]).forEach(x=>{const t=TEAMS.find(t=>t.dbId===x.team_id);const p=t&&t.data.roster.players.find(q=>q.id===x.player_id);if(!p||(p.pu&&p.pu>=x.updated_at))return;const q=x.patch||{};p.jersey=q.jersey||"";p.pant=q.pant||"";p.hat=q.hat||"";p.contacts=(q.contacts||[]).filter(c=>c.name||c.phone||c.email);p.pu=x.updated_at;applied++});
+ if(applied)setTimeout(()=>toast(applied+" player"+(applied===1?"":"s")+" updated by parents (sizes or contacts)."),1500);
  ADM=new Set((c.data||[]).filter(i=>i.role==="admin").map(i=>i.email.toLowerCase()));ADM.add((ME.email||"").toLowerCase());(c.data||[]).filter(i=>i.role==="coach").forEach(i=>SNAP["staff_invites:"+i.email]=JSON.stringify({email:i.email,role:"coach",team_id:i.team_id}));
 }
 function buildInvites(t,rows){const mine=rows.filter(r=>r.team_id===t.dbId),regs=mine.filter(r=>r.status!=="sent"),sent=mine.filter(r=>r.status==="sent"),out=[],hid=[];
@@ -1259,8 +1261,8 @@ const _r=render;render=function(){_r();
   document.querySelectorAll("#nav .child").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});if(role==="parent")document.querySelectorAll("#nav [data-id]").forEach(b=>{if(!keep.includes(b.dataset.id))b.remove()});
   document.querySelectorAll("#nav .grp").forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains("child"))g.remove()});
   document.querySelectorAll('#nav [data-a="go"][data-id="__none"]').forEach(b=>b.remove());
-  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="moveUp"],[data-a="asParent"],[data-a="myEdit"]').forEach(b=>b.remove())}
- clearTimeout(tmr);tmr=setTimeout(liveSync,250)};
+  document.querySelectorAll('.pubwrap').forEach(e=>{const c=e.closest('section')||e;c.remove()});document.querySelectorAll('[data-a="moveUp"],[data-a="asParent"]').forEach(b=>b.remove())}
+ clearTimeout(tmr);tmr=setTimeout(role==="parent"?parentSync:liveSync,250)};
 A.signup=r=>{const{x}=tfind(r);if(x)window.open("signup.html?t="+x.id,"_blank")};
 A.msgSignups=ref=>{const{x}=tfind(ref);if(!x||!(x.signups||[]).length)return;const n=x.signups.length;form("Email everyone who signed up",`<div class="f">${fld("Subject","subject","Update: "+x.age+" tryout "+whenText(x),"text","required")}</div><label>Message<textarea name="body" rows="6" required placeholder="Field change, rain-out, what to bring..."></textarea></label><p class="mute">Goes to the ${n} parent${n>1?"s":""} who signed up. Replies go to the head coach.</p>`,async o=>{
  const{data:{session}}=await SB.auth.getSession();
@@ -1307,6 +1309,23 @@ async function parentBoot(){
 
  if(!links.length){$("#nav").innerHTML="";$("#main").innerHTML=`<div class="login"><section class="card"><img src="${LOGO_WHITE}" alt="TN Crush Baseball" class="authlogo"><h1>Almost there</h1><p>Your account is set up, but no player is linked to ${esc(ME.email||"this email")} yet. Once your coach approves the registration, your player's pages will appear here. Use the same email the coach has on file.</p><button class="b" data-a="logout">Log out</button></section></div>`;return}
  KID=links[0].a.pid;signIn("parent",links[0].i,"me")}
+
+/* ---------- parents save their own player's sizes and contacts ---------- */
+const PSNAP={};let pbusy=false;
+const pPatch=p=>({jersey:p.jersey||"",pant:p.pant||"",hat:p.hat||"",contacts:(p.contacts||[]).map(c=>({name:c.name||"",phone:c.phone||"",email:c.email||""}))});
+async function parentSync(){if(role!=="parent"||pbusy)return;const t=team();if(!t||!t.dbId)return;
+ for(const l of links){if(l.i!==cur)continue;const p=t.data.roster.players.find(q=>q.id===l.a.pid);if(!p)continue;const patch=pPatch(p),js=JSON.stringify(patch);
+  if(PSNAP[t.dbId+":"+p.id]===undefined){PSNAP[t.dbId+":"+p.id]=js;continue}
+  if(PSNAP[t.dbId+":"+p.id]===js)continue;
+  pbusy=true;try{const r=await SB.rpc("parent_save",{p_team:t.dbId,p_pid:p.id,p_patch:patch});must2(r);PSNAP[t.dbId+":"+p.id]=js;toast("Saved. Your coach will see the update.")}catch(e){toast("Could not save that change. Please try again.")}finally{pbusy=false}}}
+const _pb=parentBoot;parentBoot=async function(){await _pb();TEAMS.forEach(t=>{(links||[]).filter(l=>TEAMS[l.i]===t).forEach(l=>{const p=t.data.roster.players.find(q=>q.id===l.a.pid);if(p)PSNAP[t.dbId+":"+p.id]=JSON.stringify(pPatch(p))})})};
+
+/* ---------- one-click download of all saved data ---------- */
+A.dlAll=async()=>{try{toast("Preparing your download...");const names=["teams","team_data","org_data","tryouts","tryout_signups","tryout_messages","registrations"].concat(role==="admin"?["staff_invites","profiles"]:[]);const out={exported_at:new Date().toISOString(),by:ME.email,role:role};
+ for(const n of names){const r=await SB.from(n).select("*");must2(r);out[n]=r.data}
+ const b=new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="tncrush-"+(role==="admin"?"all-data-":"team-data-")+todayISO()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Download started.")}catch(e){toast("The download could not be built. Please try again.")}};
+{const bt=V.teams;V.teams=function(){return bt.apply(this,arguments).replace('<button class="b p" data-a="addTeam">','<button class="b" data-a="dlAll">Download all data</button><button class="b p" data-a="addTeam">')};
+ const bs=V.teamset;V.teamset=function(){return bs.apply(this,arguments).replace('<button class="b p" data-a="editSet">','<button class="b" data-a="dlAll">Download team data</button><button class="b p" data-a="editSet">')}}
 
 boot();
 </script></body></html>
