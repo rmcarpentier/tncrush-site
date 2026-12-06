@@ -1253,5 +1253,9 @@ boot=async function(){
  else signIn("admin",0,"teams");
 };
 
+/* ---------- tournament list: load or refresh from the site's tournaments.json (admin) ---------- */
+{const b=V.scheduler;V.scheduler=function(){let h=b.apply(this,arguments);if(role==="admin")h=h.replace('<button class="b p" data-a="cand">','<button class="b" data-a="loadTourneys">Update tournament list</button><button class="b p" data-a="cand">');return h};
+A.loadTourneys=async()=>{if(role!=="admin")return;try{const r=await fetch("tournaments.json?"+Date.now());if(!r.ok)throw 0;const j=await r.json(),have=new Set(SHARED.list.map(x=>x.id));let n=0;j.forEach(x=>{if(!have.has(x.id)){SHARED.list.push(x);n++}});toast(n?n+" new tournaments added.":"The list is already up to date.");render()}catch(e){toast("Could not load the tournament list. Try again.")}}}
+
 boot();
 </script></body></html>
