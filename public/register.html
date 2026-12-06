@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register Your Player | Crush Baseball</title>
+<meta name="description" content="Register your player with a Crush Baseball team.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="tryouts.html" >Tryouts</a><a href="videos.html">Videos</a><a href="contact.html">Contact</a><a class="login" href="login.html">Log in</a></nav></header>
+<main>
+<section class="banner"><h1>Register Your Player</h1><p id="sub">Loading...</p></section>
+<section class="wrap narrow"><div id="box"></div></section>
+<script>
+const SIZES=["YXS","YS","YM","YL","YXL","AS","AM","AL"],HATS=["Youth","S/M","M/L","L/XL","Adjustable"],RELS=["Mom","Dad","Guardian","Grandparent","Emergency contact","Other"];
+const E=tnEsc,$=s=>document.querySelector(s),tid=new URLSearchParams(location.search).get("t");
+const uid=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g,()=>(Math.random()*16|0).toString(16));
+const f=(l,n,ty="text",req=true,x="")=>`<label>${l}${req?" *":""}<input name="${n}" type="${ty}" ${x} ${req?"required":""}></label>`;
+const pick=(l,n,o)=>`<label>${l} *<select name="${n}" required><option value="">Choose</option>${o.map(v=>`<option>${v}</option>`).join("")}</select></label>`;
+const num=(l,n)=>f(l,n,"text",true,'inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" title="A number from 0 to 99"');
+const contact=i=>`<fieldset class="contact" ${i?"hidden disabled":""}><legend>Contact ${i+1}</legend>${f("Name","cn"+i)}${pick("Relationship","cr"+i,RELS)}${f("Phone","cp"+i,"tel")}${f(i?"Email (optional)":"Email","ce"+i,"email",!i)}${i?'<button class="btn" type="button" data-del>Remove contact</button>':""}</fieldset>`;
+(async()=>{try{
+const r=await tnGet("teams?select=id,name,coach_name&id=eq."+encodeURIComponent(tid||"none"));const t=r[0];
+if(!t){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2>This link is not valid</h2><p>Please use the link from your coach.</p><a class="btn" href="contact.html">Contact us</a></article>';return}
+$("#sub").textContent=t.name+(t.coach_name?" · Coach "+t.coach_name:"");
+$("#box").innerHTML=`<form id="rf"><h2>Player</h2>${f("First name","first")}${f("Last name","last")}${f("Birth date","dob","date")}${f("Positions","positions","text",false)}<h2>Uniform sizes</h2>${pick("Jersey size","jersey",SIZES)}${pick("Pant size","pant",SIZES)}${pick("Hat size","hat",HATS)}<h2>Preferred jersey number</h2><div class="nums">${num("1st choice","n1")}${num("2nd choice","n2")}${num("3rd choice","n3")}</div><h2>Parents and contacts</h2>${[0,1,2,3].map(contact).join("")}<button class="btn" type="button" id="addc">Add another parent or contact</button><div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><label class="consent"><input type="checkbox" name="consent" required> I am this player's parent or guardian and agree to share this information with the team.</label><button class="btn" id="go" type="submit">Send registration</button><p id="status" role="status"></p></form>`;
+const form=$("#rf"),cc=()=>{$("#addc").hidden=!form.querySelector(".contact[hidden]")};
+$("#addc").onclick=()=>{const x=form.querySelector(".contact[hidden]");if(x){x.hidden=x.disabled=false;x.querySelector("input").focus()}cc()};
+form.addEventListener("click",e=>{if(!e.target.matches("[data-del]"))return;const x=e.target.closest("fieldset");x.querySelectorAll("input,select").forEach(i=>i.value="");x.hidden=x.disabled=true;cc()});
+form.addEventListener("input",e=>{if(!/^n[123]$/.test(e.target.name))return;const a=["n1","n2","n3"].map(n=>form.elements[n]);a.forEach((x,i)=>x.setCustomValidity(x.value&&a.slice(0,i).some(y=>y.value===x.value)?"Pick three different numbers.":""))});
+form.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(form);if(fd.get("website"))return;const o=Object.fromEntries(fd);const reg={contacts:[]};
+for(const k of["first","last","dob","positions","jersey","pant","hat","n1","n2","n3"])reg[k]=String(o[k]||"").trim();
+for(let i=0;i<4;i++)if(o["cn"+i])reg.contacts.push({name:String(o["cn"+i]).trim(),rel:o["cr"+i],phone:String(o["cp"+i]||"").trim(),email:String(o["ce"+i]||"").trim()});
+$("#go").disabled=true;$("#status").textContent="Sending...";
+try{const res=await fetch(TN.url+"/rest/v1/registrations",{method:"POST",headers:{apikey:TN.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({id:uid(),team_id:t.id,email:reg.contacts[0].email.toLowerCase(),status:"review",reg})});if(!res.ok)throw new Error(res.status);
+$("#box").innerHTML=`<article class="card"><h2>Thank you!</h2><p>Your registration for ${E(reg.first)} was sent to the ${E(t.name)} head coach for approval. Once approved, you can create your parent account with the same email address you gave as Contact 1.</p><a class="btn" href="index.html">Back to home</a></article>`;window.scrollTo(0,0)}
+catch(err){$("#go").disabled=false;$("#status").textContent="Something went wrong. Please try again, or contact your coach."}})}
+catch(e){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2>This page could not load</h2><p>Please refresh, or contact us.</p><a class="btn" href="contact.html">Contact us</a></article>'}})();
+</script>
+</main>
+
+<footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
+</body>
+</html>
