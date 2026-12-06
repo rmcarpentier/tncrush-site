@@ -34,3 +34,11 @@ footer{background:var(--deep);color:#fff;padding:32px 5vw;display:flex;justify-c
 .intro{background:#fff;text-align:center;padding:48px 24px 64px;border-top:5px solid var(--navy)}.intro>img{display:block;width:100%;max-width:720px;height:auto;margin:0 auto}.intro p{max-width:1150px;margin:28px auto 40px;font-size:clamp(20px,2.2vw,25px);color:var(--navy);font-weight:600}.intro .video{max-width:900px;margin:0 auto}
 .top{position:sticky;top:0;z-index:10}.play{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;position:relative}.play img{width:100%;height:100%;object-fit:cover;display:block}.play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:54px;border-radius:14px;background:var(--red)}.play span::after{content:"";position:absolute;left:30px;top:15px;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent #fff}
 @media (max-width:760px){.top{padding:6px 8px;gap:4px}.brand img{width:36px}.brand b{font-size:19px}.brand small{font-size:8px}nav{flex-wrap:nowrap;gap:0;font-size:14px}nav a{padding:6px}}
+
+/* tryouts list and sign-up */
+.pubtry{background:#fff;border-radius:10px;border-top:5px solid var(--navy);padding:26px;margin-bottom:24px;box-shadow:0 2px 12px #17203e14}
+.pubrow{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:18px}.pubinfo{flex:1;min-width:240px}.pubinfo h2{color:var(--navy);font-size:28px}.pubinfo p{margin:0 0 10px}
+.flyer{width:260px;max-width:100%;border-radius:8px;display:block;box-shadow:0 2px 12px #17203e24}
+.kv{border-collapse:collapse;margin-top:6px}.kv th{text-align:left;color:#5a6577;font-weight:600;padding:2px 18px 2px 0;vertical-align:top}.kv td{padding:2px 0}
+.mute{color:#5a6577}fieldset.poss{border:1px solid #b8c0cc;border-radius:6px;margin:0 0 14px;padding:10px 14px}fieldset.poss legend{font-weight:700;padding:0 6px}fieldset.poss label{display:inline-flex;align-items:center;gap:6px;font-weight:400;margin:4px 14px 4px 0}fieldset.poss input{display:inline-block;width:auto;margin:0}
+form h2{color:var(--navy);margin-top:24px}

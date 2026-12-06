@@ -4,18 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tryouts | Crush Baseball</title>
-<meta name="description" content="Crush Baseball 8U tryouts.">
+<meta name="description" content="Crush Baseball tryouts. See upcoming tryouts and sign up.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
 <nav aria-label="Main"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="tryouts.html" aria-current="page">Tryouts</a><a href="videos.html">Videos</a><a href="contact.html">Contact</a><a class="login" href="login.html">Log in</a></nav></header>
 <main>
-<section class="banner"><h1>8U Tryouts</h1><p>Limited roster spots available.</p></section><section class="wrap cards"><article class="card"><h2>Date and time</h2><p>To be announced.</p></article><article class="card"><h2>Location</h2><p>To be announced.</p></article><article class="card"><h2>How to sign up</h2><p>Reach out to our coaches.</p><a class="btn" href="contact.html?topic=tryouts">Contact us</a></article></section>
+<section class="banner"><h1>Crush Tryouts</h1><p>Find a tryout near you and sign up online.</p></section>
+<section class="wrap"><div id="list"><p>Loading tryouts...</p></div></section>
+<script>
+(async()=>{const L=document.getElementById("list");
+try{const rows=await tnGet("tryouts?select=*,teams(name,age,coach_name,phone,email)&status=eq.approved&closed=eq.false&order=date.asc.nullslast");
+const lv=rows.filter(x=>x.mode!=="date"||!x.date||x.date>=new Date().toLocaleDateString("en-CA"));
+if(!lv.length){L.innerHTML='<article class="card"><h2>No tryouts posted right now</h2><p>Check back soon, or reach out and we will let you know when the next one is scheduled.</p><a class="btn" href="contact.html?topic=tryouts">Contact us</a></article>';return}
+L.innerHTML=lv.map(x=>{const t=x.teams||{},E=tnEsc;return`<article class="pubtry"><div class="pubrow">${x.flyer_url?`<a href="${E(x.flyer_url)}" target="_blank" rel="noopener"><img class="flyer" src="${E(x.flyer_url)}" alt="${E(x.age)} tryout flyer for ${E(t.name)}"></a>`:""}<div class="pubinfo"><h2>${E(x.age)} Tryouts &middot; ${E(t.name)}</h2><p class="when"><b>${E(tnWhen(x))}</b><br>${E(tnWhere(x))}</p>${x.reg_by&&x.mode==="date"?`<p><b>Register by ${E(tnDate(x.reg_by))}</b></p>`:""}${x.notes?`<p>${E(x.notes)}</p>`:""}<table class="kv"><tr><th>Team</th><td>${E(t.name)}</td></tr><tr><th>Age group</th><td>${E(x.age)}</td></tr><tr><th>Head coach</th><td>${E(t.coach_name||"")}</td></tr><tr><th>Phone</th><td>${E(t.phone||"")}</td></tr><tr><th>Email</th><td>${E(t.email||"")}</td></tr></table></div></div><a class="btn" href="signup.html?t=${E(x.id)}">Sign up</a></article>`}).join("")}
+catch(e){L.innerHTML='<article class="card"><h2>Tryouts could not load</h2><p>Please refresh the page, or contact us and we will help you sign up.</p><a class="btn" href="contact.html?topic=tryouts">Contact us</a></article>'}})();
+</script>
 </main>
+
 <footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
 </body>
 </html>

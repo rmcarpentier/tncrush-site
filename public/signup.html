@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tryout Sign-up | Crush Baseball</title>
+<meta name="description" content="Crush Baseball tryouts. See upcoming tryouts and sign up.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="assets/crush-mark.png" alt=""><span><b>CRUSH</b><small>BASEBALL</small></span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="teams.html">Teams</a><a href="tryouts.html" >Tryouts</a><a href="videos.html">Videos</a><a href="contact.html">Contact</a><a class="login" href="login.html">Log in</a></nav></header>
+<main>
+<section class="banner"><h1>Tryout Sign-up</h1><p id="sub">Loading...</p></section>
+<section class="wrap narrow"><div id="box"></div></section>
+<script>
+const GR=["Pre-K","Kindergarten","1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th","11th","12th"],PO=["Pitcher","Catcher","1st base","2nd base","3rd base","Shortstop","Left field","Center field","Right field"];
+const E=tnEsc,$=s=>document.querySelector(s),id=new URLSearchParams(location.search).get("t");
+const f=(l,n,ty="text",req=true)=>`<label>${l}${req?" *":""}<input name="${n}" type="${ty}" ${req?"required":""}></label>`;
+const hb=n=>`<label>${n==="throws"?"Throws":"Hits"} *<select name="${n}" required><option value="">Choose</option><option>Right</option><option>Left</option><option>Switch</option></select></label>`;
+(async()=>{try{
+const r=await tnGet("tryouts?select=*,teams(name,coach_name)&id=eq."+encodeURIComponent(id||"none")+"&status=eq.approved&closed=eq.false");const x=r[0];
+if(!x){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2>This tryout is not open</h2><p>It may have been closed or removed.</p><a class="btn" href="tryouts.html">See current tryouts</a></article>';return}
+const t=x.teams||{};$("#sub").textContent=x.age+" tryouts with "+t.name+" · "+tnWhen(x);
+$("#box").innerHTML=`<form id="tf"><p class="mute">${E(tnWhere(x))}. Everyone is welcome to sign up, including players who play up or down an age group.</p><h2>Player</h2>${f("First name","first")}${f("Last name","last")}${f("Date of birth","dob","date")}<label>Grade *<select name="grade" required><option value="">Choose</option>${GR.map(g=>`<option>${g}</option>`).join("")}</select></label>${f("School","school")}${hb("throws")}${hb("hits")}<label>Previous teams and experience<textarea name="exp" rows="4" placeholder="Teams played for, years played, leagues, awards"></textarea></label><fieldset class="poss"><legend>Positions</legend>${PO.map(p=>`<label><input type="checkbox" name="pos" value="${p}"> ${p}</label>`).join("")}</fieldset>${f("Other sports played","sports","text",false)}<h2>Parent or guardian</h2>${f("First name","pfirst")}${f("Last name","plast")}${f("Phone number","phone","tel")}${f("Email","email","email")}${f("Home city","city")}<label>Notes<textarea name="notes" rows="4" placeholder="Anything else the coach should know"></textarea></label><input class="trap" name="website" tabindex="-1" autocomplete="off"><button class="btn" id="go">Submit</button><p id="status" role="status"></p><p class="mute">* Required. Your answers go straight to the head coach.</p></form>`;
+$("#tf").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.target);if(fd.get("website"))return;const o=Object.fromEntries(fd);delete o.website;o.pos=fd.getAll("pos");for(const k in o)if(typeof o[k]==="string")o[k]=o[k].trim();o.tryout_id=x.id;
+$("#go").disabled=true;$("#status").textContent="Sending...";
+try{const res=await fetch(TN.url+"/rest/v1/tryout_signups",{method:"POST",headers:{apikey:TN.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(o)});if(!res.ok)throw new Error(res.status);
+fetch(TN.url+"/functions/v1/signup-email",{method:"POST",headers:{apikey:TN.key,"Content-Type":"application/json"},body:JSON.stringify({tryout_id:x.id,email:o.email,first:o.first,last:o.last})}).catch(()=>{});
+$("#box").innerHTML=`<article class="card"><h2>Thank you, ${E(o.pfirst)}!</h2><p>${E(o.first)} is signed up for the ${E(x.age)} tryout with ${E(t.name)}. Coach ${E(t.coach_name||"")} has been notified and will be in touch. A confirmation email is on its way.</p><a class="btn" href="tryouts.html">Back to tryouts</a></article>`;window.scrollTo(0,0)}
+catch(err){$("#go").disabled=false;$("#status").textContent="Something went wrong. Please try again, or contact us and we will sign you up."}})}
+catch(e){$("#sub").textContent="";$("#box").innerHTML='<article class="card"><h2>This page could not load</h2><p>Please refresh, or contact us.</p><a class="btn" href="contact.html?topic=tryouts">Contact us</a></article>'}})();
+</script>
+</main>
+
+<footer><b>CRUSH BASEBALL</b><span>Accountability · Teamwork · Resilience</span></footer>
+</body>
+</html>
