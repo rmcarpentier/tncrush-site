@@ -1256,11 +1256,11 @@ async function liveSync(){
  finally{busy=false;if(again){again=false;liveSync()}}}
 let tmr=0;const baseLiveRender=()=>render();
 {const st=document.createElement("style");st.textContent=`#mbar{display:none}
-@media (max-width:760px){body{padding-top:48px}#mbar{display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;height:48px;padding:0 12px;background:var(--side);color:var(--sideink);z-index:60}body.out #mbar{display:none}body.out{padding-top:0}
-#mbar button{background:none;border:0;color:inherit;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}#mbar span{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body nav{display:none}body.navopen nav{display:flex;flex-direction:column;position:fixed;top:48px;left:0;right:0;max-height:calc(100vh - 48px);overflow:auto;z-index:55;padding:8px 12px 16px;box-shadow:0 12px 24px rgba(0,0,0,.35)}
+@media (max-width:760px){body{padding-top:58px}#mbar{display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;height:58px;padding:0 12px;background:var(--side);color:var(--sideink);z-index:60}body.out #mbar{display:none}body.out{padding-top:0}
+#mbar button{background:none;border:0;color:inherit;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}#mbar img{height:42px;width:auto;display:block;flex:none}#mbar span{font-weight:700;font-size:13px;opacity:.85;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body nav{display:none}body.navopen nav{display:flex;flex-direction:column;position:fixed;top:58px;left:0;right:0;max-height:calc(100vh - 58px);overflow:auto;z-index:55;padding:8px 12px 16px;box-shadow:0 12px 24px rgba(0,0,0,.35)}
 body.navopen nav .team{display:none}body.navopen nav .foot{display:block;margin-top:8px}body.navopen nav button{white-space:normal;padding:12px 10px}}`;document.head.appendChild(st);
-const bar=document.createElement("div");bar.id="mbar";bar.innerHTML='<button type="button" id="mbtn" aria-label="Menu" aria-expanded="false">&#9776;</button><span id="mttl"></span>';document.body.appendChild(bar);
+const bar=document.createElement("div");bar.id="mbar";bar.innerHTML='<button type="button" id="mbtn" aria-label="Menu" aria-expanded="false">&#9776;</button><img src="assets/mobile-logo.png" alt="TN Crush Baseball"><span id="mttl"></span>';document.body.appendChild(bar);
 document.getElementById("mbtn").onclick=()=>{const o=document.body.classList.toggle("navopen");document.getElementById("mbtn").setAttribute("aria-expanded",o)};
 const g0=A.go;A.go=function(){document.body.classList.remove("navopen");document.getElementById("mbtn").setAttribute("aria-expanded","false");return g0.apply(this,arguments)};
 const lo=A.logout;if(lo)A.logout=function(){document.body.classList.remove("navopen");return lo.apply(this,arguments)}}
